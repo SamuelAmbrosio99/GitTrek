@@ -14,6 +14,7 @@ export function TagInput({ id, value, onChange, suggestions, placeholder }: TagI
   const [inputValue, setInputValue] = useState("");
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const filtered = suggestions.filter(
     s => s.toLowerCase().includes(inputValue.toLowerCase()) && !value.includes(s)
@@ -23,15 +24,23 @@ export function TagInput({ id, value, onChange, suggestions, placeholder }: TagI
     const t = tag.trim();
     if (t && !value.includes(t)) onChange([...value, t]);
     setInputValue("");
-    setOpen(false);
     inputRef.current?.focus();
+    setOpen(true);
   };
 
   const remove = (tag: string) => onChange(value.filter(t => t !== tag));
 
+  const closeIfFocusLeft = () => {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (!rootRef.current?.contains(active)) setOpen(false);
+    }, 0);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
+      e.stopPropagation();
       if (inputValue.trim()) add(inputValue);
     }
     else if (e.key === "Backspace" && !inputValue && value.length) remove(value[value.length - 1]);
@@ -39,7 +48,7 @@ export function TagInput({ id, value, onChange, suggestions, placeholder }: TagI
   };
 
   return (
-    <div style={{ position: "relative" }}>
+    <div ref={rootRef} style={{ position: "relative" }}>
       <div
         style={{ display: "flex", flexWrap: "wrap", gap: 6, cursor: "text" }}
         onClick={() => inputRef.current?.focus()}
@@ -73,7 +82,7 @@ export function TagInput({ id, value, onChange, suggestions, placeholder }: TagI
           value={inputValue}
           onChange={e => { setInputValue(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onBlur={closeIfFocusLeft}
           onKeyDown={handleKeyDown}
           placeholder={value.length === 0 ? placeholder : ""}
           style={{
@@ -94,7 +103,7 @@ export function TagInput({ id, value, onChange, suggestions, placeholder }: TagI
             <button
               key={s}
               type="button"
-              onClick={() => add(s)}
+              onMouseDown={e => { e.preventDefault(); add(s); }}
               style={{
                 display: "block", width: "100%", textAlign: "left",
                 padding: "8px 12px", background: "none", border: "none",
